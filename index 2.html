@@ -1,0 +1,1353 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>成成 & 宝宝 · 积分看板</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <style>
+    * {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+    body {
+      background: #f8fafc;
+      background-image:
+        radial-gradient(at 0% 0%, rgba(37, 99, 235, 0.08) 0px, transparent 50%),
+        radial-gradient(at 100% 0%, rgba(244, 63, 94, 0.08) 0px, transparent 50%);
+      min-height: 100vh;
+    }
+    .score-pop {
+      animation: scorePop 0.28s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+    @keyframes scorePop {
+      0% { transform: scale(1); }
+      50% { transform: scale(1.13); }
+      100% { transform: scale(1); }
+    }
+    .bar-transition {
+      transition: width 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+  </style>
+</head>
+<body class="text-slate-800 pb-24 select-none">
+
+  <!-- First-Time Device Identity Binding Modal -->
+  <div id="modalBindIdentity" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-5">
+    <div class="bg-white w-full max-w-sm rounded-3xl p-6 shadow-2xl text-center space-y-5">
+      <div class="space-y-1.5">
+        <div class="text-3xl">💑</div>
+        <h2 class="text-lg font-black text-slate-800">欢迎来到成成 & 宝宝积分榜</h2>
+        <p class="text-xs text-slate-500 leading-relaxed">
+          请选择这部手机归属谁？绑定后本机将<b>永久锁定你的专属页面</b>，以后打开直接进入。
+        </p>
+      </div>
+      <div class="grid grid-cols-2 gap-3">
+        <button id="btnBindAsBoy" type="button" class="p-4 rounded-2xl border-2 border-blue-200 bg-blue-50/70 hover:bg-blue-100 hover:border-blue-500 transition flex flex-col items-center gap-2 active:scale-95">
+          <span class="text-3xl">👦</span>
+          <span class="text-sm font-black text-blue-700">我是成成</span>
+          <span class="text-[10px] text-blue-500 font-medium">锁定成成手机</span>
+        </button>
+        <button id="btnBindAsGirl" type="button" class="p-4 rounded-2xl border-2 border-rose-200 bg-rose-50/70 hover:bg-rose-100 hover:border-rose-500 transition flex flex-col items-center gap-2 active:scale-95">
+          <span class="text-3xl">👧</span>
+          <span class="text-sm font-black text-rose-600">我是宝宝</span>
+          <span class="text-[10px] text-rose-500 font-medium">锁定宝宝手机</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Main Container -->
+  <div class="max-w-md mx-auto px-4 pt-4 space-y-4">
+
+    <!-- Top Status Bar (Clean, Zero-Config) -->
+    <header class="flex items-center justify-between gap-2">
+      <div class="flex items-center gap-1.5 min-w-0">
+        <button id="btnDeviceIdentityBadge" type="button" class="px-3 py-1.5 rounded-full text-xs font-extrabold flex items-center gap-1.5 shadow-2xs transition shrink-0">
+          <span id="myIdentityEmoji">👦</span>
+          <span id="myIdentityText">成成端</span>
+        </button>
+
+        <button id="btnSyncStatus" type="button" class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-full bg-white border border-slate-200/80 text-[11px] font-semibold text-slate-500 hover:border-slate-300 transition truncate">
+          <span id="syncDot" class="w-2 h-2 rounded-full bg-emerald-500 shrink-0 animate-pulse"></span>
+          <span id="syncStatusLabel" class="truncate">自动同步中</span>
+        </button>
+      </div>
+
+      <button id="btnCopyPartnerLink" type="button" class="px-3 py-1.5 rounded-full bg-white border border-slate-200 text-xs font-bold text-slate-700 hover:bg-slate-50 active:scale-95 transition flex items-center gap-1 shadow-2xs shrink-0">
+        <span>🔗</span>
+        <span id="copyPartnerLinkText">发给宝宝</span>
+      </button>
+    </header>
+
+    <!-- ==================== PAGE 1: 首页 ==================== -->
+    <main id="pageHome" class="space-y-4">
+
+      <!-- Score Comparison Card -->
+      <section class="bg-white rounded-3xl p-5 shadow-xs border border-slate-100 space-y-4">
+        <div class="flex items-end justify-between">
+          <!-- Left: 成成 -->
+          <div class="text-left">
+            <div class="flex items-center gap-1.5 mb-1">
+              <span class="w-2.5 h-2.5 rounded-full bg-blue-500"></span>
+              <span class="text-sm font-bold text-slate-600">成成</span>
+              <span id="tagMeBoy" class="hidden px-1.5 py-0.5 rounded-md bg-blue-50 text-blue-600 text-[10px] font-bold">我</span>
+            </div>
+            <div id="boyScoreDisplay" class="text-5xl font-black text-blue-600 tracking-tight leading-none">
+              100
+            </div>
+          </div>
+
+          <!-- Center Lead Badge -->
+          <div class="pb-1 text-center">
+            <span id="scoreDiffBadge" class="inline-block px-2.5 py-1 rounded-full bg-slate-100 text-slate-600 text-[11px] font-bold">
+              比分持平 ⚡
+            </span>
+          </div>
+
+          <!-- Right: 宝宝 -->
+          <div class="text-right">
+            <div class="flex items-center justify-end gap-1.5 mb-1">
+              <span id="tagMeGirl" class="hidden px-1.5 py-0.5 rounded-md bg-rose-50 text-rose-500 text-[10px] font-bold">我</span>
+              <span class="text-sm font-bold text-slate-600">宝宝</span>
+              <span class="w-2.5 h-2.5 rounded-full bg-rose-500"></span>
+            </div>
+            <div id="girlScoreDisplay" class="text-5xl font-black text-rose-500 tracking-tight leading-none">
+              100
+            </div>
+          </div>
+        </div>
+
+        <!-- Dual Progress Bar -->
+        <div class="relative">
+          <div class="w-full h-6 rounded-2xl bg-slate-100 overflow-hidden flex shadow-inner p-0.5 gap-0.5">
+            <div id="boyProgressBar" class="bar-transition h-full rounded-l-xl bg-gradient-to-r from-blue-600 to-sky-400 flex items-center justify-start pl-2.5 text-[11px] font-extrabold text-white overflow-hidden" style="width: 50%;">
+              <span id="boyPercentText">50%</span>
+            </div>
+            <div id="girlProgressBar" class="bar-transition h-full rounded-r-xl bg-gradient-to-l from-rose-500 to-pink-400 flex items-center justify-end pr-2.5 text-[11px] font-extrabold text-white overflow-hidden" style="width: 50%;">
+              <span id="girlPercentText">50%</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Shared Green/Red Cards -->
+      <section class="space-y-3">
+        <div class="flex items-center justify-between gap-2">
+          <div class="flex items-center gap-1.5">
+            <button type="button" data-filter="all" class="filter-pill px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-900 text-white transition">全部</button>
+            <button type="button" data-filter="add" class="filter-pill px-3 py-1.5 rounded-xl text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 transition">🟢 加分</button>
+            <button type="button" data-filter="sub" class="filter-pill px-3 py-1.5 rounded-xl text-xs font-bold bg-red-50 text-red-600 border border-red-200 transition">🔴 减分</button>
+          </div>
+
+          <div class="flex items-center gap-1.5">
+            <button id="btnToggleManageCards" type="button" class="px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-white border border-slate-200 text-slate-500 hover:text-slate-800 transition">
+              管理
+            </button>
+            <button id="btnOpenAddCardModal" type="button" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-900 text-white hover:bg-slate-800 active:scale-95 transition">
+              ＋ 自定义
+            </button>
+          </div>
+        </div>
+
+        <div id="cardsGridContainer" class="grid grid-cols-2 gap-2.5"></div>
+      </section>
+
+    </main>
+
+    <!-- ==================== PAGE 2: 兑换 ==================== -->
+    <section id="pageRewards" class="hidden space-y-4">
+
+      <div id="rewardTopBanner" class="rounded-3xl p-5 text-white shadow-sm flex items-center justify-between bg-gradient-to-r from-blue-600 to-sky-500">
+        <div>
+          <div id="rewardBannerRoleLabel" class="text-xs font-semibold opacity-90">成成当前可用积分</div>
+          <div class="flex items-baseline gap-1 mt-1">
+            <span id="rewardBannerMyScore" class="text-4xl font-black tracking-tight">100</span>
+            <span class="text-xs opacity-85 font-bold">分</span>
+          </div>
+        </div>
+        <button id="btnOpenAddRewardModal" type="button" class="px-4 py-2.5 rounded-2xl bg-white text-slate-900 text-xs font-extrabold shadow-sm active:scale-95 transition">
+          ＋ 给宝宝发奖品
+        </button>
+      </div>
+
+      <!-- Partner published for me -->
+      <div class="bg-white rounded-3xl p-4 shadow-xs border border-slate-100 space-y-3">
+        <div class="flex items-center justify-between">
+          <div>
+            <h2 id="titleRewardsForMe" class="text-sm font-extrabold text-slate-800">🎁 宝宝发给我的奖品</h2>
+            <p class="text-[11px] text-slate-400">对方专属发布，消耗你的积分直接兑换</p>
+          </div>
+          <span id="countRewardsForMe" class="px-2.5 py-0.5 rounded-full bg-amber-50 text-amber-600 text-xs font-bold">0 个</span>
+        </div>
+        <div id="rewardForMeListContainer" class="space-y-2.5"></div>
+      </div>
+
+      <!-- I published for partner -->
+      <div class="bg-white rounded-3xl p-4 shadow-xs border border-slate-100 space-y-3">
+        <div class="flex items-center justify-between">
+          <div>
+            <h2 id="titleRewardsByMe" class="text-sm font-extrabold text-slate-800">💌 我发布给宝宝的奖品</h2>
+            <p class="text-[11px] text-slate-400">展示在对方的兑换页中，等待对方兑换</p>
+          </div>
+          <span id="countRewardsByMe" class="px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-600 text-xs font-bold">0 个</span>
+        </div>
+        <div id="rewardByMeListContainer" class="space-y-2.5"></div>
+      </div>
+
+    </section>
+
+    <!-- ==================== PAGE 3: 明细 ==================== -->
+    <section id="pageHistory" class="hidden space-y-4">
+
+      <div class="bg-white rounded-3xl p-4 shadow-xs border border-slate-100 space-y-3">
+        <div class="flex items-center justify-between gap-2">
+          <div>
+            <h2 class="text-sm font-extrabold text-slate-800">📋 积分变动明细</h2>
+            <p class="text-[11px] text-slate-400">每条记录独立合并，点错可随时撤销</p>
+          </div>
+          <div class="flex items-center gap-1 bg-slate-100 p-1 rounded-xl shrink-0">
+            <button type="button" data-hist-filter="all" class="hist-filter-btn px-2.5 py-1 rounded-lg text-xs font-bold bg-white text-slate-800 shadow-2xs transition">全部</button>
+            <button type="button" data-hist-filter="boy" class="hist-filter-btn px-2.5 py-1 rounded-lg text-xs font-semibold text-slate-500 transition">成成</button>
+            <button type="button" data-hist-filter="girl" class="hist-filter-btn px-2.5 py-1 rounded-lg text-xs font-semibold text-slate-500 transition">宝宝</button>
+          </div>
+        </div>
+
+        <div id="historyListContainer" class="space-y-2"></div>
+      </div>
+
+    </section>
+
+  </div>
+
+  <!-- Bottom TabBar (首页 / 兑换 / 明细) -->
+  <nav class="fixed bottom-0 inset-x-0 z-40 bg-white/95 backdrop-blur-md border-t border-slate-200/80 shadow-lg">
+    <div class="max-w-md mx-auto grid grid-cols-3 py-1.5 px-4">
+      <button id="navBtnHome" type="button" class="flex flex-col items-center justify-center py-1.5 rounded-2xl text-blue-600 font-extrabold transition gap-1">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M3 10.5L12 3l9 7.5v9a1.5 1.5 0 01-1.5 1.5h-4.5v-6h-6v6H4.5A1.5 1.5 0 013 19.5v-9z"/>
+        </svg>
+        <span class="text-[11px] leading-none">首页</span>
+      </button>
+
+      <button id="navBtnRewards" type="button" class="flex flex-col items-center justify-center py-1.5 rounded-2xl text-slate-400 font-medium transition gap-1">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M20 12v8a2 2 0 01-2 2H6a2 2 0 01-2-2v-8m16 0H4m16 0a2 2 0 002-2V8a2 2 0 00-2-2h-3.172a3 3 0 00-2.12-.879L12 4.414l-.707.707A3 3 0 009.172 6H6a2 2 0 00-2 2v2a2 2 0 002 2m6-6v16"/>
+        </svg>
+        <span class="text-[11px] leading-none">兑换</span>
+      </button>
+
+      <button id="navBtnHistory" type="button" class="flex flex-col items-center justify-center py-1.5 rounded-2xl text-slate-400 font-medium transition gap-1">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 7h6m-6 4h4"/>
+        </svg>
+        <span class="text-[11px] leading-none">明细</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- Modal: Add Custom Card -->
+  <div id="modalAddCard" class="fixed inset-0 z-50 hidden bg-slate-900/40 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-white w-full max-w-md rounded-t-3xl sm:rounded-3xl p-5 shadow-xl space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-bold text-slate-800">自定义加减分卡片</h3>
+        <button id="btnCloseCardModal" type="button" class="p-1.5 rounded-full text-slate-400 hover:bg-slate-100">✕</button>
+      </div>
+
+      <div class="space-y-3">
+        <div>
+          <label class="block text-xs font-semibold text-slate-500 mb-1.5">卡片颜色（双方共用）</label>
+          <div class="grid grid-cols-2 gap-2.5">
+            <button id="btnSelectTypeAdd" type="button" class="py-2.5 rounded-2xl text-xs font-extrabold border-2 border-emerald-500 bg-emerald-50 text-emerald-700 transition">
+              🟢 绿色加分卡 (+)
+            </button>
+            <button id="btnSelectTypeSub" type="button" class="py-2.5 rounded-2xl text-xs font-extrabold border-2 border-slate-200 bg-white text-slate-500 transition">
+              🔴 红色减分卡 (-)
+            </button>
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-500 mb-1">项目名称</label>
+          <input id="inputCardTitle" type="text" maxlength="20" placeholder="例如：做晚饭、洗碗、熬夜玩手机..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-slate-800" />
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-500 mb-1">分值大小</label>
+          <div class="flex items-center gap-2">
+            <input id="inputCardPoints" type="number" min="1" max="500" value="10" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm font-bold focus:outline-none focus:border-slate-800" />
+            <div class="flex gap-1 shrink-0">
+              <button type="button" data-quick-pts="5" class="px-2.5 py-2 rounded-xl bg-slate-100 text-xs font-bold text-slate-600">5</button>
+              <button type="button" data-quick-pts="10" class="px-2.5 py-2 rounded-xl bg-slate-100 text-xs font-bold text-slate-600">10</button>
+              <button type="button" data-quick-pts="20" class="px-2.5 py-2 rounded-xl bg-slate-100 text-xs font-bold text-slate-600">20</button>
+              <button type="button" data-quick-pts="50" class="px-2.5 py-2 rounded-xl bg-slate-100 text-xs font-bold text-slate-600">50</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="flex gap-2 pt-2">
+        <button id="btnCancelCardModal" type="button" class="flex-1 py-2.5 rounded-xl bg-slate-100 text-slate-600 text-sm font-semibold">取消</button>
+        <button id="btnSaveCardModal" type="button" class="flex-1 py-2.5 rounded-xl bg-slate-900 text-white text-sm font-semibold">保存卡片</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Publish Reward -->
+  <div id="modalAddReward" class="fixed inset-0 z-50 hidden bg-slate-900/40 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-white w-full max-w-md rounded-t-3xl sm:rounded-3xl p-5 shadow-xl space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 id="modalRewardTitle" class="text-base font-bold text-slate-800">给对方发布奖品</h3>
+        <button id="btnCloseRewardModal" type="button" class="p-1.5 rounded-full text-slate-400 hover:bg-slate-100">✕</button>
+      </div>
+
+      <div class="p-3 rounded-2xl bg-amber-50 border border-amber-200/70 text-xs text-amber-800 font-medium" id="modalRewardHint">
+        当前本机为【成成】，发布的奖品将实时同步到【宝宝】的兑换页中。
+      </div>
+
+      <div class="space-y-3">
+        <div>
+          <label class="block text-xs font-semibold text-slate-500 mb-1">奖品名称</label>
+          <input id="inputRewardTitle" type="text" maxlength="24" placeholder="例如：免洗碗一次、清空购物车一件..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-amber-500" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-500 mb-1">兑换所需积分</label>
+          <input id="inputRewardCost" type="number" min="1" max="2000" value="50" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm font-bold focus:outline-none focus:border-amber-500" />
+        </div>
+      </div>
+
+      <div class="flex gap-2 pt-2">
+        <button id="btnCancelRewardModal" type="button" class="flex-1 py-2.5 rounded-xl bg-slate-100 text-slate-600 text-sm font-semibold">取消</button>
+        <button id="btnSaveRewardModal" type="button" class="flex-1 py-2.5 rounded-xl bg-amber-500 text-white text-sm font-semibold">确认发布</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Minimal Device Settings Modal (No keys, no config!) -->
+  <div id="modalQuickSettings" class="fixed inset-0 z-50 hidden bg-slate-900/50 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-white w-full max-w-md rounded-t-3xl sm:rounded-3xl p-5 shadow-xl space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-bold text-slate-800">📱 本机设置</h3>
+        <button id="btnCloseQuickSettings" type="button" class="p-1.5 rounded-full text-slate-400 hover:bg-slate-100">✕</button>
+      </div>
+
+      <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-2">
+        <div class="text-xs font-bold text-slate-700">本手机固定身份</div>
+        <div class="grid grid-cols-2 gap-2">
+          <button id="btnSwitchBindBoy" type="button" class="py-2 px-3 rounded-xl text-xs font-bold border transition">
+            👦 绑定为成成
+          </button>
+          <button id="btnSwitchBindGirl" type="button" class="py-2 px-3 rounded-xl text-xs font-bold border transition">
+            👧 绑定为宝宝
+          </button>
+        </div>
+      </div>
+
+      <div class="flex items-center justify-between pt-1">
+        <button id="btnSyncNowManual" type="button" class="px-3.5 py-2 rounded-xl bg-emerald-50 text-emerald-700 text-xs font-bold hover:bg-emerald-100 transition">
+          🔄 立即拉取同步
+        </button>
+        <button id="btnShowResetConfirm" type="button" class="px-3.5 py-2 rounded-xl bg-red-50 text-red-600 text-xs font-semibold hover:bg-red-100 transition">
+          积分清零回 100
+        </button>
+      </div>
+
+      <div id="resetConfirmArea" class="hidden p-3 rounded-2xl bg-red-50 border border-red-200 space-y-2">
+        <p class="text-xs text-red-700 font-semibold">确定撤销所有打分记录，双方恢复回 100 分吗？（自定义卡片和奖品会保留）</p>
+        <div class="flex gap-2">
+          <button id="btnCancelReset" type="button" class="flex-1 py-1.5 rounded-xl bg-white text-slate-600 text-xs font-bold border">取消</button>
+          <button id="btnConfirmReset" type="button" class="flex-1 py-1.5 rounded-xl bg-red-600 text-white text-xs font-bold">确认清零</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Container -->
+  <div id="toastContainer" class="fixed top-14 inset-x-0 z-50 flex justify-center pointer-events-none px-4"></div>
+
+  <script>
+    const STORAGE_KEY = 'CC_BB_ZERO_CFG_STORE_V4';
+    const ROLE_KEY = 'CC_BB_ZERO_CFG_ROLE_V4';
+    const BLOB_ID_KEY = 'CC_BB_ZERO_CFG_BLOB_V4';
+    const JSONBLOB_API = 'https://jsonblob.com/api/jsonBlob';
+    const BASE_SCORE = 100;
+    const INIT_TS = 1700000000000;
+
+    function createInitialStore() {
+      return {
+        version: 4,
+        events: [],
+        cards: [
+          { id: 'seed_c1', title: '做一顿美味饭菜', type: 'add', points: 20, createdAt: INIT_TS + 10, updatedAt: INIT_TS, deleted: false },
+          { id: 'seed_c2', title: '主动洗碗收拾', type: 'add', points: 15, createdAt: INIT_TS + 9, updatedAt: INIT_TS, deleted: false },
+          { id: 'seed_c3', title: '给对方按摩放松', type: 'add', points: 15, createdAt: INIT_TS + 8, updatedAt: INIT_TS, deleted: false },
+          { id: 'seed_c4', title: '先给台阶哄对方', type: 'add', points: 25, createdAt: INIT_TS + 7, updatedAt: INIT_TS, deleted: false },
+          { id: 'seed_c5', title: '准备惊喜小礼物', type: 'add', points: 30, createdAt: INIT_TS + 6, updatedAt: INIT_TS, deleted: false },
+          { id: 'seed_c6', title: '倒垃圾 / 取快递', type: 'add', points: 10, createdAt: INIT_TS + 5, updatedAt: INIT_TS, deleted: false },
+          { id: 'seed_c7', title: '熬夜玩手机不睡', type: 'sub', points: 15, createdAt: INIT_TS + 4, updatedAt: INIT_TS, deleted: false },
+          { id: 'seed_c8', title: '乱丢衣服不收拾', type: 'sub', points: 10, createdAt: INIT_TS + 3, updatedAt: INIT_TS, deleted: false },
+          { id: 'seed_c9', title: '敷衍回复 / 冷战', type: 'sub', points: 20, createdAt: INIT_TS + 2, updatedAt: INIT_TS, deleted: false },
+          { id: 'seed_c10', title: '忘记答应的事', type: 'sub', points: 15, createdAt: INIT_TS + 1, updatedAt: INIT_TS, deleted: false }
+        ],
+        rewards: [
+          { id: 'seed_r1', title: '免做家务卡 1 次', cost: 40, publisher: 'boy', createdAt: INIT_TS + 4, updatedAt: INIT_TS, deleted: false },
+          { id: 'seed_r2', title: '点名喝奶茶 / 夜宵', cost: 30, publisher: 'boy', createdAt: INIT_TS + 3, updatedAt: INIT_TS, deleted: false },
+          { id: 'seed_r3', title: '专属肩颈按摩 30 分钟', cost: 50, publisher: 'girl', createdAt: INIT_TS + 2, updatedAt: INIT_TS, deleted: false },
+          { id: 'seed_r4', title: '周末约会主导权', cost: 60, publisher: 'girl', createdAt: INIT_TS + 1, updatedAt: INIT_TS, deleted: false }
+        ]
+      };
+    }
+
+    // ==================== 1. CRDT MERGE ENGINE (NEVER OVERWRITES!) ====================
+    function mergeById(localArr, remoteArr) {
+      const map = new Map();
+      const ingest = (arr) => {
+        if (!Array.isArray(arr)) return;
+        for (const item of arr) {
+          if (!item || !item.id) continue;
+          const existing = map.get(item.id);
+          if (!existing || (item.updatedAt || 0) > (existing.updatedAt || 0)) {
+            map.set(item.id, item);
+          } else if ((item.updatedAt || 0) === (existing.updatedAt || 0) && item.deleted && !existing.deleted) {
+            map.set(item.id, item);
+          }
+        }
+      };
+      ingest(localArr);
+      ingest(remoteArr);
+      return Array.from(map.values()).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+    }
+
+    function mergeStores(localStore, remoteStore) {
+      if (!remoteStore || typeof remoteStore !== 'object') return localStore;
+      return {
+        version: 4,
+        events: mergeById(localStore.events, remoteStore.events),
+        cards: mergeById(localStore.cards, remoteStore.cards),
+        rewards: mergeById(localStore.rewards, remoteStore.rewards)
+      };
+    }
+
+    function computeScores(currentStore) {
+      let boy = BASE_SCORE;
+      let girl = BASE_SCORE;
+      for (const ev of currentStore.events) {
+        if (ev.deleted) continue;
+        const delta = Number(ev.delta) || 0;
+        if (ev.target === 'boy') boy += delta;
+        else if (ev.target === 'girl') girl += delta;
+      }
+      return {
+        boyScore: Math.max(0, boy),
+        girlScore: Math.max(0, girl)
+      };
+    }
+
+    // ==================== 2. ZERO-CONFIG AUTO CLOUD BLOB & ROLE BINDING ====================
+    function loadBlobId() {
+      try {
+        return (localStorage.getItem(BLOB_ID_KEY) || '').trim();
+      } catch (e) {
+        return '';
+      }
+    }
+
+    function saveBlobId(id) {
+      cloudBlobId = (id || '').trim();
+      try {
+        if (cloudBlobId) localStorage.setItem(BLOB_ID_KEY, cloudBlobId);
+      } catch (e) {}
+    }
+
+    let cloudBlobId = loadBlobId();
+
+    function detectInitialBinding() {
+      let role = 'boy';
+      let isBound = false;
+      try {
+        const params = new URLSearchParams(window.location.search);
+        const urlCloud = params.get('cloud');
+        const urlRole = params.get('u');
+
+        let hadUrlParams = false;
+        if (urlCloud) {
+          saveBlobId(urlCloud);
+          hadUrlParams = true;
+        }
+        if (urlRole === 'boy' || urlRole === 'girl') {
+          localStorage.setItem(ROLE_KEY, urlRole);
+          role = urlRole;
+          isBound = true;
+          hadUrlParams = true;
+        } else {
+          const savedRole = localStorage.getItem(ROLE_KEY);
+          if (savedRole === 'boy' || savedRole === 'girl') {
+            role = savedRole;
+            isBound = true;
+          }
+        }
+
+        if (hadUrlParams && window.history && window.history.replaceState) {
+          window.history.replaceState({}, document.title, window.location.pathname);
+        }
+      } catch (e) {}
+      return { role, isBound };
+    }
+
+    const initBinding = detectInitialBinding();
+    let currentRole = initBinding.role;
+    let isDeviceBound = initBinding.isBound;
+
+    let activePage = 'home';
+    let cardFilter = 'all';
+    let historyFilter = 'all';
+    let manageMode = false;
+    let newCardType = 'add';
+
+    let store = loadLocalStore();
+    let bcChannel = null;
+    const tabId = 'tab_' + Math.random().toString(36).slice(2, 8);
+
+    let syncQueue = Promise.resolve();
+    let pollTimer = null;
+    let hasPendingUpload = false;
+    let creatingBlobPromise = null;
+
+    function loadLocalStore() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return createInitialStore();
+        const parsed = JSON.parse(raw);
+        if (!parsed || !Array.isArray(parsed.cards)) return createInitialStore();
+        return mergeStores(createInitialStore(), parsed);
+      } catch (e) {
+        return createInitialStore();
+      }
+    }
+
+    function saveLocalStore() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(store));
+      } catch (e) {}
+      try {
+        if (bcChannel) {
+          bcChannel.postMessage({ sender: tabId, store });
+        }
+      } catch (e) {}
+    }
+
+    function setSyncStatus(text, dotClass) {
+      const label = document.getElementById('syncStatusLabel');
+      const dot = document.getElementById('syncDot');
+      if (label) label.textContent = text;
+      if (dot) dot.className = `w-2 h-2 rounded-full shrink-0 ${dotClass}`;
+    }
+
+    // ==================== 3. AUTO-PROVISIONED ZERO-CONFIG CLOUD SYNC (JSONBlob) ====================
+    async function ensureCloudBlob() {
+      if (cloudBlobId) return cloudBlobId;
+      if (creatingBlobPromise) return creatingBlobPromise;
+
+      creatingBlobPromise = (async () => {
+        setSyncStatus('正在初始化云账本...', 'bg-blue-500 animate-pulse');
+        const res = await fetch(JSONBLOB_API, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Accept': 'application/json'
+          },
+          body: JSON.stringify(store)
+        });
+        if (!res.ok) throw new Error(`Create HTTP ${res.status}`);
+
+        let newId = res.headers.get('X-jsonblob') || '';
+        if (!newId) {
+          const loc = res.headers.get('Location') || '';
+          if (loc) newId = loc.split('/').filter(Boolean).pop() || '';
+        }
+        if (!newId) throw new Error('No Blob ID returned');
+
+        saveBlobId(newId);
+        return newId;
+      })();
+
+      try {
+        return await creatingBlobPromise;
+      } finally {
+        creatingBlobPromise = null;
+      }
+    }
+
+    async function fetchRemoteStore(blobId) {
+      const res = await fetch(`${JSONBLOB_API}/${encodeURIComponent(blobId)}`, {
+        method: 'GET',
+        cache: 'no-store',
+        headers: { 'Accept': 'application/json' }
+      });
+      if (!res.ok) throw new Error(`GET HTTP ${res.status}`);
+      return await res.json();
+    }
+
+    async function pushMergedStore(blobId, mergedData) {
+      const res = await fetch(`${JSONBLOB_API}/${encodeURIComponent(blobId)}`, {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+          'Accept': 'application/json'
+        },
+        body: JSON.stringify(mergedData)
+      });
+      if (!res.ok) throw new Error(`PUT HTTP ${res.status}`);
+      return true;
+    }
+
+    function enqueueCloudSync(needsWrite) {
+      if (needsWrite) hasPendingUpload = true;
+
+      syncQueue = syncQueue.then(async () => {
+        const shouldPush = needsWrite || hasPendingUpload;
+        try {
+          if (shouldPush) {
+            setSyncStatus('同步中...', 'bg-blue-500 animate-pulse');
+          }
+
+          const blobId = await ensureCloudBlob();
+
+          // Step 1: Always GET latest remote state first
+          const remote = await fetchRemoteStore(blobId);
+
+          // Step 2: Merge remote + local by unique IDs (NEVER overwrites)
+          const beforeStr = JSON.stringify(store);
+          const merged = mergeStores(store, remote);
+          const mergedStr = JSON.stringify(merged);
+          const remoteStr = JSON.stringify(remote);
+
+          store = merged;
+          if (mergedStr !== beforeStr) {
+            saveLocalStore();
+            renderAll();
+          }
+
+          // Step 3: PUT merged union back ONLY if we had local writes or remote lacked our items
+          if (shouldPush || mergedStr !== remoteStr) {
+            await pushMergedStore(blobId, store);
+            hasPendingUpload = false;
+          }
+
+          const now = new Date();
+          const hh = String(now.getHours()).padStart(2, '0');
+          const mm = String(now.getMinutes()).padStart(2, '0');
+          const ss = String(now.getSeconds()).padStart(2, '0');
+          setSyncStatus(`已同步 ${hh}:${mm}:${ss}`, 'bg-emerald-500');
+        } catch (err) {
+          setSyncStatus('离线保存·重连中', 'bg-amber-400');
+        }
+      });
+    }
+
+    function startPolling() {
+      if (pollTimer) clearInterval(pollTimer);
+      pollTimer = setInterval(() => {
+        if (document.visibilityState === 'visible') {
+          enqueueCloudSync(false);
+        }
+      }, 4000);
+    }
+
+    // ==================== 4. HELPERS & MUTATIONS ====================
+    function genId(prefix) {
+      return `${prefix}_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+    }
+
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function showToast(text, badge, isRed) {
+      const container = document.getElementById('toastContainer');
+      const div = document.createElement('div');
+      div.className = 'score-pop px-4 py-2 rounded-2xl bg-slate-900/95 text-white text-xs font-bold shadow-lg flex items-center gap-2';
+      const badgeBg = isRed ? 'bg-red-500' : 'bg-emerald-500';
+      div.innerHTML = `<span>${escapeHtml(text)}</span>${badge ? `<span class="px-2 py-0.5 rounded-full ${badgeBg} text-white">${escapeHtml(badge)}</span>` : ''}`;
+      container.innerHTML = '';
+      container.appendChild(div);
+      setTimeout(() => {
+        if (div.parentNode === container) container.removeChild(div);
+      }, 2200);
+    }
+
+    function copyTextFallback(text) {
+      try {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).catch(() => fallbackExecCopy(text));
+          return;
+        }
+      } catch (e) {}
+      fallbackExecCopy(text);
+    }
+
+    function fallbackExecCopy(text) {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try { document.execCommand('copy'); } catch (e) {}
+      document.body.removeChild(ta);
+    }
+
+    function nowTimeStr() {
+      const d = new Date();
+      const m = String(d.getMonth() + 1).padStart(2, '0');
+      const day = String(d.getDate()).padStart(2, '0');
+      const hh = String(d.getHours()).padStart(2, '0');
+      const mm = String(d.getMinutes()).padStart(2, '0');
+      return `${m}-${day} ${hh}:${mm}`;
+    }
+
+    function recordScoreEvent(target, delta, title) {
+      const num = Number(delta) || 0;
+      const now = Date.now();
+      store.events.unshift({
+        id: genId('ev'),
+        target,
+        title,
+        delta: num,
+        time: nowTimeStr(),
+        createdAt: now,
+        updatedAt: now,
+        deleted: false
+      });
+      saveLocalStore();
+      renderAll();
+      enqueueCloudSync(true);
+
+      const scoreEl = document.getElementById(target === 'boy' ? 'boyScoreDisplay' : 'girlScoreDisplay');
+      if (scoreEl) {
+        scoreEl.classList.remove('score-pop');
+        void scoreEl.offsetWidth;
+        scoreEl.classList.add('score-pop');
+      }
+
+      const who = target === 'boy' ? '成成' : '宝宝';
+      const sign = num >= 0 ? `+${num}` : `${num}`;
+      showToast(`${who} · ${title}`, `${sign}分`, num < 0);
+    }
+
+    function bindDeviceRole(role) {
+      currentRole = role;
+      isDeviceBound = true;
+      try {
+        localStorage.setItem(ROLE_KEY, role);
+      } catch (e) {}
+      document.getElementById('modalBindIdentity').classList.add('hidden');
+      renderAll();
+    }
+
+    // ==================== 5. UI RENDERERS ====================
+    function switchPage(page) {
+      activePage = page;
+      document.getElementById('pageHome').classList.toggle('hidden', page !== 'home');
+      document.getElementById('pageRewards').classList.toggle('hidden', page !== 'rewards');
+      document.getElementById('pageHistory').classList.toggle('hidden', page !== 'history');
+
+      const navHome = document.getElementById('navBtnHome');
+      const navRewards = document.getElementById('navBtnRewards');
+      const navHistory = document.getElementById('navBtnHistory');
+
+      const activeColor = currentRole === 'boy' ? 'text-blue-600 font-extrabold bg-blue-50/80' : 'text-rose-500 font-extrabold bg-rose-50/80';
+      const inactiveColor = 'text-slate-400 font-medium hover:text-slate-600';
+
+      navHome.className = `flex flex-col items-center justify-center py-1.5 rounded-2xl transition gap-1 ${page === 'home' ? activeColor : inactiveColor}`;
+      navRewards.className = `flex flex-col items-center justify-center py-1.5 rounded-2xl transition gap-1 ${page === 'rewards' ? activeColor : inactiveColor}`;
+      navHistory.className = `flex flex-col items-center justify-center py-1.5 rounded-2xl transition gap-1 ${page === 'history' ? activeColor : inactiveColor}`;
+    }
+
+    function renderHeaderAndBar() {
+      const badgeBtn = document.getElementById('btnDeviceIdentityBadge');
+      const emojiEl = document.getElementById('myIdentityEmoji');
+      const textEl = document.getElementById('myIdentityText');
+      const copyPartnerText = document.getElementById('copyPartnerLinkText');
+      const tagMeBoy = document.getElementById('tagMeBoy');
+      const tagMeGirl = document.getElementById('tagMeGirl');
+
+      if (currentRole === 'boy') {
+        badgeBtn.className = 'px-3 py-1.5 rounded-full text-xs font-extrabold flex items-center gap-1.5 bg-blue-600 text-white shadow-2xs transition shrink-0';
+        emojiEl.textContent = '👦';
+        textEl.textContent = '成成端';
+        copyPartnerText.textContent = '发给宝宝';
+        tagMeBoy.classList.remove('hidden');
+        tagMeGirl.classList.add('hidden');
+      } else {
+        badgeBtn.className = 'px-3 py-1.5 rounded-full text-xs font-extrabold flex items-center gap-1.5 bg-rose-500 text-white shadow-2xs transition shrink-0';
+        emojiEl.textContent = '👧';
+        textEl.textContent = '宝宝端';
+        copyPartnerText.textContent = '发给成成';
+        tagMeGirl.classList.remove('hidden');
+        tagMeBoy.classList.add('hidden');
+      }
+
+      const { boyScore, girlScore } = computeScores(store);
+      document.getElementById('boyScoreDisplay').textContent = boyScore;
+      document.getElementById('girlScoreDisplay').textContent = girlScore;
+
+      const total = boyScore + girlScore;
+      let boyPct = 50;
+      if (total > 0) {
+        boyPct = Math.round((boyScore / total) * 100);
+      }
+      const visualBoyPct = Math.min(88, Math.max(12, boyPct));
+      const visualGirlPct = 100 - visualBoyPct;
+
+      document.getElementById('boyProgressBar').style.width = `${visualBoyPct}%`;
+      document.getElementById('girlProgressBar').style.width = `${visualGirlPct}%`;
+      document.getElementById('boyPercentText').textContent = `${boyPct}%`;
+      document.getElementById('girlPercentText').textContent = `${100 - boyPct}%`;
+
+      const diffBadge = document.getElementById('scoreDiffBadge');
+      const diff = boyScore - girlScore;
+      if (diff > 0) {
+        diffBadge.textContent = `成成领先 ${diff} 分`;
+        diffBadge.className = 'inline-block px-2.5 py-1 rounded-full bg-blue-50 text-blue-600 text-[11px] font-bold';
+      } else if (diff < 0) {
+        diffBadge.textContent = `宝宝领先 ${Math.abs(diff)} 分`;
+        diffBadge.className = 'inline-block px-2.5 py-1 rounded-full bg-rose-50 text-rose-600 text-[11px] font-bold';
+      } else {
+        diffBadge.textContent = '比分持平 ⚡';
+        diffBadge.className = 'inline-block px-2.5 py-1 rounded-full bg-slate-100 text-slate-600 text-[11px] font-bold';
+      }
+    }
+
+    function renderCards() {
+      document.querySelectorAll('.filter-pill').forEach(btn => {
+        const f = btn.getAttribute('data-filter');
+        if (f === cardFilter) {
+          btn.className = 'filter-pill px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-900 text-white transition';
+        } else if (f === 'add') {
+          btn.className = 'filter-pill px-3 py-1.5 rounded-xl text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 transition';
+        } else if (f === 'sub') {
+          btn.className = 'filter-pill px-3 py-1.5 rounded-xl text-xs font-bold bg-red-50 text-red-600 border border-red-200 transition';
+        } else {
+          btn.className = 'filter-pill px-3 py-1.5 rounded-xl text-xs font-bold bg-white text-slate-600 border border-slate-200 transition';
+        }
+      });
+
+      const manageBtn = document.getElementById('btnToggleManageCards');
+      manageBtn.textContent = manageMode ? '完成' : '管理';
+      manageBtn.className = manageMode
+        ? 'px-2.5 py-1.5 rounded-xl text-xs font-bold bg-red-500 text-white transition'
+        : 'px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-white border border-slate-200 text-slate-500 hover:text-slate-800 transition';
+
+      const container = document.getElementById('cardsGridContainer');
+      const activeCards = store.cards.filter(c => !c.deleted);
+      const filtered = cardFilter === 'all' ? activeCards : activeCards.filter(c => c.type === cardFilter);
+
+      if (filtered.length === 0) {
+        container.innerHTML = `
+          <div class="col-span-2 py-10 text-center bg-white rounded-3xl border border-slate-100 text-xs text-slate-400">
+            暂无卡片，点击右上角「＋自定义」添加吧
+          </div>
+        `;
+        return;
+      }
+
+      container.innerHTML = filtered.map(card => {
+        const isAdd = card.type === 'add';
+        const pts = Number(card.points) || 10;
+        const signStr = isAdd ? `+${pts}` : `-${pts}`;
+
+        const cardStyle = isAdd
+          ? 'bg-emerald-50/90 border-emerald-200/90 hover:border-emerald-300'
+          : 'bg-red-50/90 border-red-200/90 hover:border-red-300';
+
+        const badgeStyle = isAdd ? 'bg-emerald-500 text-white' : 'bg-red-500 text-white';
+
+        const actionBtnStyle = isAdd
+          ? 'bg-white/95 hover:bg-emerald-600 hover:text-white text-emerald-800 border border-emerald-200/80'
+          : 'bg-white/95 hover:bg-red-600 hover:text-white text-red-700 border border-red-200/80';
+
+        return `
+          <div class="rounded-2xl p-3.5 border ${cardStyle} flex flex-col justify-between gap-3 relative transition shadow-2xs">
+            <div class="flex items-start justify-between gap-1.5">
+              <span class="text-xs font-bold text-slate-800 leading-snug">${escapeHtml(card.title)}</span>
+              <div class="flex items-center gap-1 shrink-0">
+                <span class="px-2 py-0.5 rounded-lg text-xs font-black ${badgeStyle}">${signStr}</span>
+                ${manageMode ? `<button type="button" data-del-card="${escapeHtml(card.id)}" class="w-5 h-5 rounded-full bg-slate-800 text-white text-[11px] flex items-center justify-center">✕</button>` : ''}
+              </div>
+            </div>
+
+            <div class="grid grid-cols-2 gap-1.5">
+              <button type="button" data-card-act="${escapeHtml(card.id)}" data-target="boy" class="py-1.5 rounded-xl text-xs font-bold active:scale-95 transition ${actionBtnStyle}">
+                成成 ${signStr}
+              </button>
+              <button type="button" data-card-act="${escapeHtml(card.id)}" data-target="girl" class="py-1.5 rounded-xl text-xs font-bold active:scale-95 transition ${actionBtnStyle}">
+                宝宝 ${signStr}
+              </button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderRewardsPage() {
+      const isBoy = currentRole === 'boy';
+      const myName = isBoy ? '成成' : '宝宝';
+      const partnerName = isBoy ? '宝宝' : '成成';
+      const { boyScore, girlScore } = computeScores(store);
+      const myScore = isBoy ? boyScore : girlScore;
+
+      const banner = document.getElementById('rewardTopBanner');
+      banner.className = isBoy
+        ? 'rounded-3xl p-5 text-white shadow-sm flex items-center justify-between bg-gradient-to-r from-blue-600 to-sky-500'
+        : 'rounded-3xl p-5 text-white shadow-sm flex items-center justify-between bg-gradient-to-r from-rose-500 to-pink-500';
+
+      document.getElementById('rewardBannerRoleLabel').textContent = `${myName}当前可用积分`;
+      document.getElementById('rewardBannerMyScore').textContent = myScore;
+      document.getElementById('btnOpenAddRewardModal').textContent = `＋ 给${partnerName}发奖品`;
+
+      document.getElementById('titleRewardsForMe').textContent = `🎁 ${partnerName}发布给我的奖品`;
+      document.getElementById('titleRewardsByMe').textContent = `💌 我发布给${partnerName}的奖品`;
+
+      const activeRewards = store.rewards.filter(r => !r.deleted);
+      const rewardsForMe = activeRewards.filter(r => r.publisher !== currentRole);
+      const rewardsByMe = activeRewards.filter(r => r.publisher === currentRole);
+
+      document.getElementById('countRewardsForMe').textContent = `${rewardsForMe.length} 个`;
+      document.getElementById('countRewardsByMe').textContent = `${rewardsByMe.length} 个`;
+
+      const forMeContainer = document.getElementById('rewardForMeListContainer');
+      if (rewardsForMe.length === 0) {
+        forMeContainer.innerHTML = `
+          <div class="py-8 text-center text-xs text-slate-400 bg-slate-50 rounded-2xl">
+            ${partnerName}还没有给你发布奖品哦，快让TA在手机上发一个吧！
+          </div>
+        `;
+      } else {
+        forMeContainer.innerHTML = rewardsForMe.map(r => {
+          const canAfford = myScore >= r.cost;
+          return `
+            <div class="p-3.5 rounded-2xl bg-amber-50/60 border border-amber-200/80 flex items-center justify-between gap-3">
+              <div class="min-w-0">
+                <div class="text-sm font-bold text-slate-800 truncate">${escapeHtml(r.title)}</div>
+                <div class="flex items-center gap-2 mt-0.5">
+                  <span class="px-2 py-0.5 rounded-md bg-amber-100 text-amber-700 text-[11px] font-extrabold">需 ${Number(r.cost)} 积分</span>
+                  <span class="text-[11px] text-slate-400">${partnerName}专属发布</span>
+                </div>
+              </div>
+              <button type="button" data-redeem-id="${escapeHtml(r.id)}" class="shrink-0 px-3.5 py-2 rounded-xl text-xs font-extrabold active:scale-95 transition ${canAfford ? 'bg-amber-500 hover:bg-amber-600 text-white shadow-2xs' : 'bg-slate-200 text-slate-500'}">
+                ${canAfford ? '立即兑换' : `差 ${r.cost - myScore} 分`}
+              </button>
+            </div>
+          `;
+        }).join('');
+      }
+
+      const byMeContainer = document.getElementById('rewardByMeListContainer');
+      if (rewardsByMe.length === 0) {
+        byMeContainer.innerHTML = `
+          <div class="py-6 text-center text-xs text-slate-400 bg-slate-50 rounded-2xl">
+            你还没有给${partnerName}发布奖品，点击上方「＋给${partnerName}发奖品」添加吧
+          </div>
+        `;
+      } else {
+        byMeContainer.innerHTML = rewardsByMe.map(r => `
+          <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200/70 flex items-center justify-between gap-3">
+            <div class="min-w-0">
+              <div class="text-sm font-bold text-slate-700 truncate">${escapeHtml(r.title)}</div>
+              <div class="flex items-center gap-2 mt-0.5">
+                <span class="text-[11px] font-bold text-slate-500">设定 ${Number(r.cost)} 积分</span>
+                <span class="text-[11px] text-emerald-600 font-medium">● 展示在${partnerName}的兑换页</span>
+              </div>
+            </div>
+            <button type="button" data-del-reward="${escapeHtml(r.id)}" class="shrink-0 px-2.5 py-1.5 rounded-xl bg-white border border-slate-200 text-xs font-semibold text-slate-400 hover:text-red-500 transition">
+              下架
+            </button>
+          </div>
+        `).join('');
+      }
+    }
+
+    function renderHistoryPage() {
+      document.querySelectorAll('.hist-filter-btn').forEach(btn => {
+        const f = btn.getAttribute('data-hist-filter');
+        if (f === historyFilter) {
+          btn.className = 'hist-filter-btn px-2.5 py-1 rounded-lg text-xs font-bold bg-white text-slate-800 shadow-2xs transition';
+        } else {
+          btn.className = 'hist-filter-btn px-2.5 py-1 rounded-lg text-xs font-semibold text-slate-500 transition';
+        }
+      });
+
+      const container = document.getElementById('historyListContainer');
+      const activeEvents = store.events.filter(ev => !ev.deleted);
+      const list = historyFilter === 'all' ? activeEvents : activeEvents.filter(h => h.target === historyFilter);
+
+      if (list.length === 0) {
+        container.innerHTML = `
+          <div class="py-12 text-center text-xs text-slate-400">
+            暂无积分变动明细，去首页点击卡片记录第一笔吧
+          </div>
+        `;
+        return;
+      }
+
+      container.innerHTML = list.map(h => {
+        const who = h.target === 'boy' ? '成成' : '宝宝';
+        const whoBadge = h.target === 'boy'
+          ? 'bg-blue-50 text-blue-600 border border-blue-200/60'
+          : 'bg-rose-50 text-rose-500 border border-rose-200/60';
+        const isPos = h.delta >= 0;
+        const badgeClass = isPos ? 'bg-emerald-50 text-emerald-600' : 'bg-red-50 text-red-600';
+        const sign = isPos ? `+${h.delta}` : `${h.delta}`;
+
+        return `
+          <div class="p-3 rounded-2xl bg-slate-50 border border-slate-100 flex items-center justify-between gap-2 text-xs">
+            <div class="flex items-center gap-2.5 min-w-0">
+              <span class="px-2 py-0.5 rounded-lg font-extrabold text-[11px] shrink-0 ${whoBadge}">${who}</span>
+              <div class="min-w-0">
+                <div class="text-slate-800 font-bold truncate">${escapeHtml(h.title)}</div>
+                <div class="text-[10px] text-slate-400 mt-0.5">${escapeHtml(h.time)}</div>
+              </div>
+            </div>
+            <div class="flex items-center gap-2 shrink-0">
+              <span class="px-2.5 py-1 rounded-xl font-black ${badgeClass}">${sign}分</span>
+              <button type="button" data-undo-id="${escapeHtml(h.id)}" class="px-2 py-1 rounded-lg text-[11px] text-slate-400 hover:text-slate-700 hover:bg-white transition">
+                撤销
+              </button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function updateModalRoleButtons() {
+      const bBoy = document.getElementById('btnSwitchBindBoy');
+      const bGirl = document.getElementById('btnSwitchBindGirl');
+      if (currentRole === 'boy') {
+        bBoy.className = 'py-2 px-3 rounded-xl text-xs font-extrabold border-2 border-blue-600 bg-blue-50 text-blue-700 transition';
+        bGirl.className = 'py-2 px-3 rounded-xl text-xs font-semibold border border-slate-200 bg-white text-slate-500 transition';
+      } else {
+        bGirl.className = 'py-2 px-3 rounded-xl text-xs font-extrabold border-2 border-rose-500 bg-rose-50 text-rose-600 transition';
+        bBoy.className = 'py-2 px-3 rounded-xl text-xs font-semibold border border-slate-200 bg-white text-slate-500 transition';
+      }
+    }
+
+    function renderAll() {
+      renderHeaderAndBar();
+      renderCards();
+      renderRewardsPage();
+      renderHistoryPage();
+      switchPage(activePage);
+      updateModalRoleButtons();
+    }
+
+    // ==================== 6. EVENT LISTENERS ====================
+    window.addEventListener('DOMContentLoaded', () => {
+      if (!isDeviceBound) {
+        document.getElementById('modalBindIdentity').classList.remove('hidden');
+      }
+
+      try {
+        if (typeof BroadcastChannel !== 'undefined') {
+          bcChannel = new BroadcastChannel('cc_bb_zero_cfg_bc');
+          bcChannel.onmessage = (ev) => {
+            if (ev.data && ev.data.sender !== tabId && ev.data.store) {
+              store = mergeStores(store, ev.data.store);
+              try { localStorage.setItem(STORAGE_KEY, JSON.stringify(store)); } catch (e) {}
+              renderAll();
+            }
+          };
+        }
+      } catch (e) {}
+
+      renderAll();
+      enqueueCloudSync(false);
+      startPolling();
+
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible') {
+          enqueueCloudSync(false);
+        }
+      });
+      window.addEventListener('focus', () => {
+        enqueueCloudSync(false);
+      });
+
+      document.getElementById('btnBindAsBoy').addEventListener('click', () => {
+        bindDeviceRole('boy');
+        showToast('已永久绑定本手机为：成成专属端');
+      });
+      document.getElementById('btnBindAsGirl').addEventListener('click', () => {
+        bindDeviceRole('girl');
+        showToast('已永久绑定本手机为：宝宝专属端');
+      });
+
+      // Zero-Config Partner Link: automatically awaits cloud blob creation and embeds it in the link!
+      document.getElementById('btnCopyPartnerLink').addEventListener('click', async () => {
+        const partnerRole = currentRole === 'boy' ? 'girl' : 'boy';
+        const partnerName = currentRole === 'boy' ? '宝宝' : '成成';
+        try {
+          const blobId = await ensureCloudBlob();
+          const baseUrl = window.location.origin + window.location.pathname;
+          const shareUrl = `${baseUrl}?u=${partnerRole}&cloud=${encodeURIComponent(blobId)}`;
+          copyTextFallback(shareUrl);
+          showToast(`已复制${partnerName}专属链接，发微信点开直接同步！`, '已复制');
+        } catch (e) {
+          const baseUrl = window.location.origin + window.location.pathname;
+          const shareUrl = `${baseUrl}?u=${partnerRole}`;
+          copyTextFallback(shareUrl);
+          showToast(`已复制${partnerName}链接（网络初始化中，稍后再试更佳）`, '已复制');
+        }
+      });
+
+      document.getElementById('navBtnHome').addEventListener('click', () => switchPage('home'));
+      document.getElementById('navBtnRewards').addEventListener('click', () => switchPage('rewards'));
+      document.getElementById('navBtnHistory').addEventListener('click', () => switchPage('history'));
+
+      document.querySelectorAll('.filter-pill').forEach(btn => {
+        btn.addEventListener('click', () => {
+          cardFilter = btn.getAttribute('data-filter');
+          renderCards();
+        });
+      });
+
+      document.querySelectorAll('.hist-filter-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          historyFilter = btn.getAttribute('data-hist-filter');
+          renderHistoryPage();
+        });
+      });
+
+      document.getElementById('btnToggleManageCards').addEventListener('click', () => {
+        manageMode = !manageMode;
+        renderCards();
+      });
+
+      document.getElementById('cardsGridContainer').addEventListener('click', (e) => {
+        const actBtn = e.target.closest('[data-card-act]');
+        if (actBtn) {
+          const cardId = actBtn.getAttribute('data-card-act');
+          const target = actBtn.getAttribute('data-target');
+          const card = store.cards.find(c => c.id === cardId && !c.deleted);
+          if (!card) return;
+          const delta = card.type === 'add' ? card.points : -card.points;
+          recordScoreEvent(target, delta, card.title);
+          return;
+        }
+
+        const delBtn = e.target.closest('[data-del-card]');
+        if (delBtn) {
+          const id = delBtn.getAttribute('data-del-card');
+          const card = store.cards.find(c => c.id === id);
+          if (card) {
+            card.deleted = true;
+            card.updatedAt = Date.now();
+            saveLocalStore();
+            renderCards();
+            enqueueCloudSync(true);
+            showToast('卡片已删除');
+          }
+        }
+      });
+
+      // Add Card Modal
+      const modalAddCard = document.getElementById('modalAddCard');
+      const btnTypeAdd = document.getElementById('btnSelectTypeAdd');
+      const btnTypeSub = document.getElementById('btnSelectTypeSub');
+
+      function updateCardTypeUI() {
+        if (newCardType === 'add') {
+          btnTypeAdd.className = 'py-2.5 rounded-2xl text-xs font-extrabold border-2 border-emerald-500 bg-emerald-50 text-emerald-700 transition';
+          btnTypeSub.className = 'py-2.5 rounded-2xl text-xs font-extrabold border-2 border-slate-200 bg-white text-slate-500 transition';
+        } else {
+          btnTypeSub.className = 'py-2.5 rounded-2xl text-xs font-extrabold border-2 border-red-500 bg-red-50 text-red-600 transition';
+          btnTypeAdd.className = 'py-2.5 rounded-2xl text-xs font-extrabold border-2 border-slate-200 bg-white text-slate-500 transition';
+        }
+      }
+
+      document.getElementById('btnOpenAddCardModal').addEventListener('click', () => {
+        newCardType = cardFilter === 'sub' ? 'sub' : 'add';
+        document.getElementById('inputCardTitle').value = '';
+        document.getElementById('inputCardPoints').value = '10';
+        updateCardTypeUI();
+        modalAddCard.classList.remove('hidden');
+      });
+
+      btnTypeAdd.addEventListener('click', () => { newCardType = 'add'; updateCardTypeUI(); });
+      btnTypeSub.addEventListener('click', () => { newCardType = 'sub'; updateCardTypeUI(); });
+
+      document.querySelectorAll('[data-quick-pts]').forEach(b => {
+        b.addEventListener('click', () => {
+          document.getElementById('inputCardPoints').value = b.getAttribute('data-quick-pts');
+        });
+      });
+
+      document.getElementById('btnCloseCardModal').addEventListener('click', () => modalAddCard.classList.add('hidden'));
+      document.getElementById('btnCancelCardModal').addEventListener('click', () => modalAddCard.classList.add('hidden'));
+
+      document.getElementById('btnSaveCardModal').addEventListener('click', () => {
+        const title = document.getElementById('inputCardTitle').value.trim();
+        const points = Math.max(1, parseInt(document.getElementById('inputCardPoints').value, 10) || 10);
+        if (!title) {
+          showToast('请输入卡片名称', '', true);
+          return;
+        }
+        const now = Date.now();
+        store.cards.unshift({
+          id: genId('c'),
+          title,
+          type: newCardType,
+          points,
+          createdAt: now,
+          updatedAt: now,
+          deleted: false
+        });
+        saveLocalStore();
+        renderCards();
+        enqueueCloudSync(true);
+        modalAddCard.classList.add('hidden');
+        showToast(`已新增${newCardType === 'add' ? '加分' : '减分'}卡：${title}`);
+      });
+
+      // Publish Reward Modal
+      const modalAddReward = document.getElementById('modalAddReward');
+      document.getElementById('btnOpenAddRewardModal').addEventListener('click', () => {
+        const myName = currentRole === 'boy' ? '成成' : '宝宝';
+        const partnerName = currentRole === 'boy' ? '宝宝' : '成成';
+        document.getElementById('modalRewardTitle').textContent = `给${partnerName}发布新奖品`;
+        document.getElementById('modalRewardHint').textContent = `当前本机为【${myName}】，发布的奖品将实时同步到【${partnerName}】的兑换页中。`;
+        document.getElementById('inputRewardTitle').value = '';
+        document.getElementById('inputRewardCost').value = '50';
+        modalAddReward.classList.remove('hidden');
+      });
+
+      document.getElementById('btnCloseRewardModal').addEventListener('click', () => modalAddReward.classList.add('hidden'));
+      document.getElementById('btnCancelRewardModal').addEventListener('click', () => modalAddReward.classList.add('hidden'));
+
+      document.getElementById('btnSaveRewardModal').addEventListener('click', () => {
+        const title = document.getElementById('inputRewardTitle').value.trim();
+        const cost = Math.max(1, parseInt(document.getElementById('inputRewardCost').value, 10) || 50);
+        if (!title) {
+          showToast('请输入奖品名称', '', true);
+          return;
+        }
+        const now = Date.now();
+        store.rewards.unshift({
+          id: genId('r'),
+          title,
+          cost,
+          publisher: currentRole,
+          createdAt: now,
+          updatedAt: now,
+          deleted: false
+        });
+        saveLocalStore();
+        renderRewardsPage();
+        enqueueCloudSync(true);
+        modalAddReward.classList.add('hidden');
+        const partnerName = currentRole === 'boy' ? '宝宝' : '成成';
+        showToast(`已为${partnerName}发布奖品：${title}`);
+      });
+
+      document.getElementById('rewardForMeListContainer').addEventListener('click', (e) => {
+        const redeemBtn = e.target.closest('[data-redeem-id]');
+        if (!redeemBtn) return;
+        const rId = redeemBtn.getAttribute('data-redeem-id');
+        const reward = store.rewards.find(r => r.id === rId && !r.deleted);
+        if (!reward) return;
+        const { boyScore, girlScore } = computeScores(store);
+        const myScore = currentRole === 'boy' ? boyScore : girlScore;
+        const myName = currentRole === 'boy' ? '成成' : '宝宝';
+        if (myScore < reward.cost) {
+          showToast(`${myName}积分不足，还差 ${reward.cost - myScore} 分`, '积分不够', true);
+          return;
+        }
+        recordScoreEvent(currentRole, -reward.cost, `兑换奖品：${reward.title}`);
+      });
+
+      document.getElementById('rewardByMeListContainer').addEventListener('click', (e) => {
+        const delBtn = e.target.closest('[data-del-reward]');
+        if (!delBtn) return;
+        const rId = delBtn.getAttribute('data-del-reward');
+        const reward = store.rewards.find(r => r.id === rId);
+        if (reward) {
+          reward.deleted = true;
+          reward.updatedAt = Date.now();
+          saveLocalStore();
+          renderRewardsPage();
+          enqueueCloudSync(true);
+          showToast('奖品已下架');
+        }
+      });
+
+      document.getElementById('historyListContainer').addEventListener('click', (e) => {
+        const undoBtn = e.target.closest('[data-undo-id]');
+        if (!undoBtn) return;
+        const hId = undoBtn.getAttribute('data-undo-id');
+        const ev = store.events.find(item => item.id === hId);
+        if (!ev || ev.deleted) return;
+        ev.deleted = true;
+        ev.updatedAt = Date.now();
+        saveLocalStore();
+        renderAll();
+        enqueueCloudSync(true);
+        showToast(`已撤销：${ev.title}`);
+      });
+
+      // Minimal Quick Settings Modal
+      const modalQuickSettings = document.getElementById('modalQuickSettings');
+      function openQuickSettings() {
+        document.getElementById('resetConfirmArea').classList.add('hidden');
+        updateModalRoleButtons();
+        modalQuickSettings.classList.remove('hidden');
+      }
+      document.getElementById('btnDeviceIdentityBadge').addEventListener('click', openQuickSettings);
+      document.getElementById('btnSyncStatus').addEventListener('click', openQuickSettings);
+      document.getElementById('btnCloseQuickSettings').addEventListener('click', () => modalQuickSettings.classList.add('hidden'));
+
+      document.getElementById('btnSwitchBindBoy').addEventListener('click', () => {
+        bindDeviceRole('boy');
+        showToast('本机已绑定为：成成端');
+      });
+      document.getElementById('btnSwitchBindGirl').addEventListener('click', () => {
+        bindDeviceRole('girl');
+        showToast('本机已绑定为：宝宝端');
+      });
+
+      document.getElementById('btnSyncNowManual').addEventListener('click', () => {
+        enqueueCloudSync(false);
+        showToast('正在拉取最新数据');
+      });
+
+      document.getElementById('btnShowResetConfirm').addEventListener('click', () => {
+        document.getElementById('resetConfirmArea').classList.remove('hidden');
+      });
+      document.getElementById('btnCancelReset').addEventListener('click', () => {
+        document.getElementById('resetConfirmArea').classList.add('hidden');
+      });
+      document.getElementById('btnConfirmReset').addEventListener('click', () => {
+        const now = Date.now();
+        for (const ev of store.events) {
+          if (!ev.deleted) {
+            ev.deleted = true;
+            ev.updatedAt = now;
+          }
+        }
+        saveLocalStore();
+        renderAll();
+        enqueueCloudSync(true);
+        document.getElementById('resetConfirmArea').classList.add('hidden');
+        modalQuickSettings.classList.add('hidden');
+        showToast('双方积分已清零回 100 分');
+      });
+    });
+  </script>
+</body>
+</html>
